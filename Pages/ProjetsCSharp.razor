@@ -1,0 +1,19 @@
+@page "/projets-csharp"
+
+<PageTitle>Mes projets C# — Zerox-22</PageTitle>
+
+<section class="entete-page">
+    <p class="surtitre">PROGRAMMATION</p>
+    <h1>Mes projets C#</h1>
+    <p>
+        Pour utiliser ces applications, il vous faut un compte GitHub et Visual Studio Community 2026
+        (les liens sont sur la page <a href="logiciels">Logiciels</a>).
+    </p>
+</section>
+
+<div class="grille">
+    @foreach (var p in SiteData.ProjetsCSharp)
+    {
+        <ProjetCarte Projet="p" />
+    }
+</div>

@@ -1,0 +1,28 @@
+@page "/clips"
+
+<PageTitle>Mes clips de jeux vidéo — Zerox-22</PageTitle>
+
+<section class="entete-page">
+    <p class="surtitre">JEUX PC</p>
+    <h1>Mes clips de jeux vidéo</h1>
+    <p>Choisissez un jeu pour regarder mes vidéos.</p>
+</section>
+
+<div class="grille">
+    @foreach (var jeu in SiteData.Jeux)
+    {
+        <a class="carte carte-lien" href="clips/@jeu.Slug">
+            @if (jeu.Live)
+            {
+                <span class="badge badge-live">LIVE</span>
+            }
+            <h2>@jeu.Nom</h2>
+            <p>@NombreVideos(jeu)</p>
+        </a>
+    }
+</div>
+
+@code {
+    private static string NombreVideos(Jeu jeu) =>
+        jeu.Videos.Length > 1 ? $"{jeu.Videos.Length} vidéos" : "1 vidéo";
+}

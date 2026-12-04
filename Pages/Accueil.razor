@@ -1,0 +1,53 @@
+@page "/"
+
+<PageTitle>Accueil — Zerox-22, jeux vidéo et projets</PageTitle>
+
+<section class="hero">
+    <p class="surtitre">JEUX PC • PROGRAMMATION • UNITY</p>
+    <h1>Bienvenue</h1>
+    <p class="date">@DateTime.Now.ToString("dddd d MMMM yyyy", Fr)</p>
+    <p class="intro">
+        Mon site web contient des liens et des projets de programmation, ainsi que des applications
+        que j'ai créées en suivant des formations sur Udemy.fr, et des vidéos de jeux vidéo.
+        Vous y retrouverez des liens vers mes projets. Je suis aussi passionné de jeux vidéo sur PC.
+    </p>
+    <div class="actions">
+        <a class="bouton" href="clips">Voir mes clips</a>
+        <a class="bouton secondaire" href="projets-csharp">Mes projets</a>
+    </div>
+</section>
+
+<section class="grille" aria-label="Rubriques du site">
+    <a class="carte carte-lien" href="clips">
+        <span class="carte-icone" aria-hidden="true">▶</span>
+        <h2>Mes clips de jeux vidéo</h2>
+        <p>@SiteData.Jeux.Length jeux PC en vidéo, dont des lives.</p>
+    </a>
+    <a class="carte carte-lien" href="projets-csharp">
+        <span class="carte-icone" aria-hidden="true">{ }</span>
+        <h2>Mes projets C#</h2>
+        <p>ProCopyPaste, ProWord et ProWebBrowser.</p>
+    </a>
+    <a class="carte carte-lien" href="projets-unity">
+        <span class="carte-icone" aria-hidden="true">◆</span>
+        <h2>Mes projets Unity 2D Android</h2>
+        <p>Flappy Copter et Amzer, publiés sur Google Play.</p>
+    </a>
+    <a class="carte carte-lien" href="logiciels">
+        <span class="carte-icone" aria-hidden="true">⚙</span>
+        <h2>Logiciels</h2>
+        <p>Les outils pour ouvrir mes projets.</p>
+    </a>
+</section>
+
+<div class="compteur">
+    <div class="elfsight-app-19e50b4e-3a9c-4a46-85bd-9c935a15832b" data-elfsight-app-lazy></div>
+</div>
+
+<div class="banniere">
+    <img src="images/accueil.jpg" alt="Illustration de jeu vidéo" loading="lazy" />
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Fr = new("fr-FR");
+}

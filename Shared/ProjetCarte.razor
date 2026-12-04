@@ -1,0 +1,15 @@
+<article class="carte">
+    <h2>@Projet.Nom</h2>
+    <p>@Projet.Description</p>
+    <div class="actions">
+        <a class="bouton" href="@Projet.Lien" target="_blank" rel="noopener noreferrer">@Projet.TexteLien ↗</a>
+        @if (!string.IsNullOrEmpty(Projet.LienSecondaire))
+        {
+            <a class="bouton secondaire" href="@Projet.LienSecondaire" target="_blank" rel="noopener noreferrer">@Projet.TexteLienSecondaire ↗</a>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Projet Projet { get; set; } = default!;
+}

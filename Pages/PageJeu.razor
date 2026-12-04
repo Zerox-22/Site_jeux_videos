@@ -1,0 +1,36 @@
+@page "/clips/{Slug}"
+
+@if (jeu is null)
+{
+    <PageTitle>Jeu introuvable — Zerox-22</PageTitle>
+    <section class="entete-page">
+        <h1>Jeu introuvable</h1>
+        <p>Ce jeu n'existe pas dans la liste.</p>
+        <a class="bouton" href="clips">Retour aux clips</a>
+    </section>
+}
+else
+{
+    <PageTitle>@jeu.Nom — Mes clips — Zerox-22</PageTitle>
+    <nav class="fil" aria-label="Fil d'Ariane">
+        <a href="clips">← Tous les clips</a>
+    </nav>
+    <section class="entete-page">
+        <p class="surtitre">@(jeu.Live ? "LIVE" : "CLIP")</p>
+        <h1>@jeu.Nom</h1>
+    </section>
+    <div class="videos">
+        @foreach (var v in jeu.Videos)
+        {
+            <VideoYoutube Video="v" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private Jeu? jeu;
+
+    protected override void OnParametersSet() =>
+        jeu = SiteData.Jeux.FirstOrDefault(j => string.Equals(j.Slug, Slug, StringComparison.OrdinalIgnoreCase));
+}

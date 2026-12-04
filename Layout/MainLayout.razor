@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+
+<header class="site-header">
+    <a class="logo" href="">ZEROX<span>-22</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="@(menuOuvert ? "true" : "false")" aria-controls="menu-principal"
+            @onclick="() => menuOuvert = !menuOuvert">
+        <span class="visually-hidden">Menu</span>☰
+    </button>
+    <nav id="menu-principal" class="nav @(menuOuvert ? "ouvert" : "")" aria-label="Navigation principale">
+        <NavLink href="" Match="NavLinkMatch.All" @onclick="FermerMenu">Accueil</NavLink>
+        <NavLink href="clips" @onclick="FermerMenu">Mes clips de jeux vidéo</NavLink>
+        <NavLink href="projets-csharp" @onclick="FermerMenu">Mes projets C#</NavLink>
+        <NavLink href="projets-unity" @onclick="FermerMenu">Mes projets Unity 2D Android</NavLink>
+        <NavLink href="logiciels" @onclick="FermerMenu">Logiciels</NavLink>
+    </nav>
+</header>
+
+<main id="contenu" class="contenu">
+    @Body
+</main>
+
+<footer class="site-footer">
+    <p>© @DateTime.Now.Year @SiteData.Auteur — Site de jeux vidéo et de projets · Blazor &amp; C#</p>
+    <p><a href="@SiteData.Github" target="_blank" rel="noopener noreferrer">Mon GitHub ↗</a></p>
+</footer>
+
+@code {
+    private bool menuOuvert;
+    private void FermerMenu() => menuOuvert = false;
+}

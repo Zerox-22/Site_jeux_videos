@@ -1,0 +1,13 @@
+@* Lecteur YouTube responsive (16:9), chargé seulement quand il devient visible. *@
+<figure class="video">
+    <div class="video-cadre">
+        <iframe src="@Video.Embed" title="@Video.Titre" loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+    <figcaption>@Video.Titre</figcaption>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public Video Video { get; set; } = default!;
+}

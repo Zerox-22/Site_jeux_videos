@@ -1,0 +1,20 @@
+@page "/logiciels"
+
+<PageTitle>Logiciels — Zerox-22</PageTitle>
+
+<section class="entete-page">
+    <p class="surtitre">OUTILS</p>
+    <h1>Logiciels</h1>
+    <p>Les logiciels utiles pour récupérer et ouvrir mes projets C#.</p>
+</section>
+
+<div class="grille">
+    @foreach (var l in SiteData.Logiciels)
+    {
+        <article class="carte">
+            <h2>@l.Nom</h2>
+            <p>@l.Description</p>
+            <a class="bouton" href="@l.Lien" target="_blank" rel="noopener noreferrer">Ouvrir le site ↗</a>
+        </article>
+    }
+</div>
