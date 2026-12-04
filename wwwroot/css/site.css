@@ -112,6 +112,7 @@ img { max-width: 100%; height: auto; display: block; }
     background: var(--accent); color: var(--sur-accent);
     font-weight: 700; text-decoration: none;
     border: 2px solid var(--accent);
+    font-family: inherit; font-size: inherit; cursor: pointer;
     transition: background .15s, transform .15s;
 }
 .bouton:hover { background: var(--accent-survol); color: var(--sur-accent); transform: translateY(-1px); }
@@ -169,8 +170,6 @@ img { max-width: 100%; height: auto; display: block; }
 .video iframe { width: 100%; height: 100%; border: 0; display: block; }
 .video figcaption { color: var(--texte-doux); font-size: .9rem; margin-top: .5rem; }
 
-.compteur { margin-top: 2.5rem; display: flex; justify-content: center; }
-
 .banniere { margin-top: 3rem; }
 .banniere img { border-radius: var(--rayon); margin: 0 auto; border: 1px solid var(--bordure); }
 
@@ -181,6 +180,21 @@ img { max-width: 100%; height: auto; display: block; }
     padding: 2rem 1rem; font-size: .9rem;
 }
 .site-footer p { margin: .25rem 0; }
+
+/* ===== Compteur de visites ===== */
+.compteur-visites {
+    display: inline-flex; align-items: center; gap: .55rem;
+    background: var(--surface); border: 1px solid var(--bordure);
+    border-radius: 999px; padding: .4rem 1rem; margin: 0 0 1rem;
+    color: var(--texte-doux);
+}
+.compteur-visites strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.compteur-point {
+    width: .55rem; height: .55rem; border-radius: 50%;
+    background: #3DD68C; box-shadow: 0 0 0 3px rgba(61, 214, 140, .2);
+}
+.compteur-proprio { font-size: .85rem; color: var(--rouge); }
+.compteur-point.hors-ligne { background: var(--texte-doux); box-shadow: none; }
 
 /* ===== Chargement et erreurs Blazor ===== */
 .chargement { text-align: center; padding: 30vh 1rem; color: var(--texte-doux); }

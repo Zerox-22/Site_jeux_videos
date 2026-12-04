@@ -1,0 +1,40 @@
+@* Affiche le nombre total de visites du site, tous pays confondus. *@
+@inject CompteurVisites Compteur
+@implements IDisposable
+
+<p class="compteur-visites" aria-live="polite">
+    <span class="compteur-point @(total is null && !chargement ? "hors-ligne" : "")" aria-hidden="true"></span>
+    @if (chargement)
+    {
+        <span>Chargement du compteur…</span>
+    }
+    else if (total is null)
+    {
+        <span>Compteur de visites indisponible</span>
+    }
+    else
+    {
+        <span><strong>@total.Value.ToString("N0", Fr)</strong> @(total == 1 ? "visite" : "visites") dans le monde entier</span>
+        @if (Compteur.EstProprietaire)
+        {
+            <span class="compteur-proprio" title="Ce navigateur est exclu du comptage">· vos visites ne sont pas comptées</span>
+        }
+    }
+</p>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Fr = new("fr-FR");
+    private long? total;
+    private bool chargement = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Compteur.Modifie += Rafraichir;
+        total = await Compteur.ObtenirTotalAsync();
+        chargement = false;
+    }
+
+    private void Rafraichir() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Compteur.Modifie -= Rafraichir;
+}

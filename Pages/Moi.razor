@@ -1,0 +1,40 @@
+@page "/moi"
+@inject CompteurVisites Compteur
+
+<PageTitle>Mode propriétaire — Zerox-22</PageTitle>
+
+<section class="entete-page">
+    <p class="surtitre">MODE PROPRIÉTAIRE</p>
+    <h1>@(Compteur.EstProprietaire ? "Tes visites ne sont pas comptées" : "Tes visites sont comptées")</h1>
+    @if (Compteur.EstProprietaire)
+    {
+        <p>
+            Ce navigateur est reconnu comme le tien. Pense à ajouter cette page à tes favoris
+            et à entrer sur le site par ce favori : même en navigation privée, après avoir effacé
+            tes données ou sur un autre navigateur, ta visite ne sera pas comptée.
+        </p>
+    }
+    else
+    {
+        <p>Ce navigateur compte comme un visiteur normal.</p>
+    }
+    <div class="actions">
+        <a class="bouton" href="">Aller à l'accueil</a>
+        @if (Compteur.EstProprietaire)
+        {
+            <button type="button" class="bouton secondaire" @onclick="() => Compteur.DefinirProprietaireAsync(false)">Ne plus m'exclure</button>
+        }
+        else
+        {
+            <button type="button" class="bouton secondaire" @onclick="() => Compteur.DefinirProprietaireAsync(true)">M'exclure du compteur</button>
+        }
+    </div>
+</section>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Attend que le compteur ait lu l'adresse (/moi active le mode propriétaire).
+        await Compteur.ObtenirTotalAsync();
+    }
+}
