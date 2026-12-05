@@ -1,0 +1,55 @@
+@* Widget anti-robot Cloudflare Turnstile. Renvoie un jeton à usage unique via JetonChange. *@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="turnstile" @ref="conteneur"></div>
+@if (indisponible)
+{
+    <p class="erreur">La vérification anti-robot n'a pas pu se charger. Désactivez le bloqueur de publicités ou rechargez la page.</p>
+}
+
+@code {
+    [Parameter] public EventCallback<string> JetonChange { get; set; }
+
+    private ElementReference conteneur;
+    private DotNetObjectReference<Turnstile>? reference;
+    private bool indisponible;
+
+    protected override async Task OnAfterRenderAsync(bool premierRendu)
+    {
+        if (premierRendu)
+        {
+            reference = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("zeroxTurnstile.rendre", conteneur, ConfigurationSite.TurnstileCleSite, reference);
+        }
+    }
+
+    /// <summary>Un jeton ne sert qu'une fois : on en redemande un après chaque tentative.</summary>
+    public async Task ReinitialiserAsync()
+    {
+        await JetonChange.InvokeAsync("");
+        await JS.InvokeVoidAsync("zeroxTurnstile.reinitialiser", conteneur);
+    }
+
+    [JSInvokable]
+    public Task JetonRecu(string jeton) => JetonChange.InvokeAsync(jeton);
+
+    [JSInvokable]
+    public void ChargementImpossible()
+    {
+        indisponible = true;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("zeroxTurnstile.retirer", conteneur);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        reference?.Dispose();
+    }
+}

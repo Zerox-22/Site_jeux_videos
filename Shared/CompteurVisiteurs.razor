@@ -14,7 +14,7 @@
     }
     else
     {
-        <span><strong>@total.Value.ToString("N0", Fr)</strong> @(total == 1 ? "visite" : "visites") dans le monde entier</span>
+        <span><strong>@total.Value.ToString("N0", Fr)</strong> @(total <= 1 ? "visite" : "visites") dans le monde entier</span>
         @if (Compteur.EstProprietaire)
         {
             <span class="compteur-proprio" title="Ce navigateur est exclu du comptage">· vos visites ne sont pas comptées</span>

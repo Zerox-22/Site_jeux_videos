@@ -1,0 +1,96 @@
+@page "/inscription"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@inject Authentification Auth
+@inject NavigationManager Nav
+
+<PageTitle>Inscription — Zerox-22</PageTitle>
+
+<section class="auth-carte">
+    <p class="surtitre">ESPACE MEMBRES</p>
+    <h1>Créer un compte</h1>
+    <p>Le site est réservé aux membres. Inscrivez-vous pour voir les clips et les projets.</p>
+
+    <EditForm Model="modele" OnValidSubmit="InscrireAsync" class="formulaire">
+        <DataAnnotationsValidator />
+
+        <label for="identifiant">Identifiant</label>
+        <InputText id="identifiant" @bind-Value="modele.Identifiant" autocomplete="username" maxlength="30" />
+        <ValidationMessage For="@(() => modele.Identifiant)" />
+
+        <label for="email">Adresse e-mail</label>
+        <InputText id="email" type="email" @bind-Value="modele.Email" autocomplete="email" maxlength="254" />
+        <ValidationMessage For="@(() => modele.Email)" />
+
+        <label for="mdp">Mot de passe</label>
+        <InputText id="mdp" type="password" @bind-Value="modele.MotDePasse" autocomplete="new-password" maxlength="72" />
+        <small>Au moins 10 caractères, avec des lettres et des chiffres.</small>
+        <ValidationMessage For="@(() => modele.MotDePasse)" />
+
+        <label for="mdp2">Confirmer le mot de passe</label>
+        <InputText id="mdp2" type="password" @bind-Value="modele.Confirmation" autocomplete="new-password" maxlength="72" />
+        <ValidationMessage For="@(() => modele.Confirmation)" />
+
+        <Turnstile @ref="captcha" JetonChange="@((string j) => jeton = j)" />
+
+        <button type="submit" class="bouton" disabled="@(enCours || string.IsNullOrEmpty(jeton))">
+            @(enCours ? "Inscription…" : "S'inscrire")
+        </button>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p class="@(reussi ? "succes" : "erreur")" role="status">@message</p>
+        }
+    </EditForm>
+
+    <p class="auth-lien">Déjà membre ? <a href="connexion">Se connecter</a></p>
+</section>
+
+@code {
+    private readonly ModeleInscription modele = new();
+    private Turnstile? captcha;
+    private string jeton = "";
+    private bool enCours;
+    private bool reussi;
+    private string message = "";
+
+    private async Task InscrireAsync()
+    {
+        enCours = true;
+        message = "";
+        var resultat = await Auth.InscrireAsync(modele.Identifiant, modele.Email, modele.MotDePasse, jeton);
+        enCours = false;
+        reussi = resultat.Reussi;
+        message = resultat.Message;
+
+        if (Auth.EstConnecte)
+        {
+            Nav.NavigateTo("");
+            return;
+        }
+        if (captcha is not null)
+        {
+            await captcha.ReinitialiserAsync();
+        }
+    }
+
+    private sealed class ModeleInscription
+    {
+        [Required(ErrorMessage = "Choisissez un identifiant.")]
+        [RegularExpression(@"^[A-Za-z0-9_.-]{3,30}$", ErrorMessage = "3 à 30 caractères : lettres, chiffres, point, tiret ou tiret bas.")]
+        public string Identifiant { get; set; } = "";
+
+        [Required(ErrorMessage = "Saisissez votre e-mail.")]
+        [StringLength(254)]
+        [RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$", ErrorMessage = "Adresse e-mail invalide.")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Choisissez un mot de passe.")]
+        [StringLength(72, MinimumLength = 10, ErrorMessage = "Le mot de passe doit faire entre 10 et 72 caractères.")]
+        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Le mot de passe doit contenir des lettres et des chiffres.")]
+        public string MotDePasse { get; set; } = "";
+
+        [Required(ErrorMessage = "Confirmez le mot de passe.")]
+        [Compare(nameof(MotDePasse), ErrorMessage = "Les deux mots de passe ne sont pas identiques.")]
+        public string Confirmation { get; set; } = "";
+    }
+}

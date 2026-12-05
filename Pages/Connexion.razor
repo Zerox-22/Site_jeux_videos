@@ -1,0 +1,81 @@
+@page "/connexion"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@inject Authentification Auth
+@inject NavigationManager Nav
+
+<PageTitle>Connexion — Zerox-22</PageTitle>
+
+<section class="auth-carte">
+    <p class="surtitre">ESPACE MEMBRES</p>
+    <h1>Se connecter</h1>
+
+    <EditForm Model="modele" OnValidSubmit="ConnecterAsync" class="formulaire">
+        <DataAnnotationsValidator />
+
+        <label for="email">Adresse e-mail</label>
+        <InputText id="email" type="email" @bind-Value="modele.Email" autocomplete="email" maxlength="254" />
+        <ValidationMessage For="@(() => modele.Email)" />
+
+        <label for="mdp">Mot de passe</label>
+        <InputText id="mdp" type="password" @bind-Value="modele.MotDePasse" autocomplete="current-password" maxlength="72" />
+        <ValidationMessage For="@(() => modele.MotDePasse)" />
+
+        <Turnstile @ref="captcha" JetonChange="@((string j) => jeton = j)" />
+
+        <button type="submit" class="bouton" disabled="@(enCours || string.IsNullOrEmpty(jeton))">
+            @(enCours ? "Connexion…" : "Se connecter")
+        </button>
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <p class="erreur" role="alert">@message</p>
+        }
+    </EditForm>
+
+    <p class="auth-lien">Pas encore de compte ? <a href="inscription">S'inscrire</a></p>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "retour")] public string? Retour { get; set; }
+
+    private readonly ModeleConnexion modele = new();
+    private Turnstile? captcha;
+    private string jeton = "";
+    private bool enCours;
+    private string message = "";
+
+    private async Task ConnecterAsync()
+    {
+        enCours = true;
+        message = "";
+        var resultat = await Auth.ConnecterAsync(modele.Email, modele.MotDePasse, jeton);
+        enCours = false;
+
+        if (resultat.Reussi)
+        {
+            Nav.NavigateTo(RetourSur());
+            return;
+        }
+        message = resultat.Message;
+        modele.MotDePasse = "";
+        if (captcha is not null)
+        {
+            await captcha.ReinitialiserAsync();
+        }
+    }
+
+    /// <summary>Retour uniquement vers une page du site (pas de redirection vers un autre domaine).</summary>
+    private string RetourSur() =>
+        !string.IsNullOrEmpty(Retour) && System.Text.RegularExpressions.Regex.IsMatch(Retour, @"^[a-z0-9][a-z0-9/_-]*$")
+            ? Retour
+            : "";
+
+    private sealed class ModeleConnexion
+    {
+        [Required(ErrorMessage = "Saisissez votre e-mail.")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Saisissez votre mot de passe.")]
+        public string MotDePasse { get; set; } = "";
+    }
+}

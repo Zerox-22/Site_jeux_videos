@@ -181,6 +181,30 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .site-footer p { margin: .25rem 0; }
 
+/* ===== Inscription / connexion ===== */
+.auth-carte {
+    max-width: 30rem; margin: 2rem auto;
+    background: var(--surface); border: 1px solid var(--bordure);
+    border-radius: var(--rayon); padding: 2rem; box-shadow: var(--ombre);
+}
+.auth-carte h1 { font-size: 2rem; }
+.formulaire { display: flex; flex-direction: column; gap: .4rem; margin-top: 1.25rem; }
+.formulaire label { font-weight: 600; margin-top: .6rem; }
+.formulaire input {
+    font: inherit; color: var(--texte); background: var(--fond);
+    border: 1px solid var(--bordure); border-radius: 10px; padding: .7rem .9rem;
+}
+.formulaire input:focus { border-color: var(--accent); outline: none; }
+.formulaire small { color: var(--texte-doux); }
+.formulaire .bouton { margin-top: 1rem; justify-content: center; }
+.formulaire .bouton:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.validation-message, .erreur { color: #FF8A8D; font-size: .9rem; margin: 0; }
+.succes { color: #3DD68C; margin: 0; }
+.turnstile { margin-top: 1rem; min-height: 65px; }
+.auth-lien { text-align: center; margin-top: 1.5rem; color: var(--texte-doux); }
+.membre { color: var(--texte-doux); padding: .45rem .4rem; font-size: .95rem; }
+.bouton.petit { padding: .35rem .8rem; font-size: .9rem; }
+
 /* ===== Compteur de visites ===== */
 .compteur-visites {
     display: inline-flex; align-items: center; gap: .55rem;

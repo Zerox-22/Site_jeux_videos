@@ -1,0 +1,9 @@
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        var retour = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        Nav.NavigateTo(string.IsNullOrEmpty(retour) ? "connexion" : $"connexion?retour={Uri.EscapeDataString(retour)}", replace: true);
+    }
+}
