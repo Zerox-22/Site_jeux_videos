@@ -54,7 +54,7 @@ public sealed class Authentification(HttpClient http, IJSRuntime js)
             await OuvrirSessionAsync(reponse);
             return new(true, "Inscription réussie, vous êtes connecté.");
         }
-        return new(true, "Inscription enregistrée. Ouvrez l'e-mail de confirmation, puis connectez-vous.");
+        return new(true, "Inscription enregistrée. Ouvrez l'e-mail de confirmation (pensez à regarder dans vos courriers indésirables), puis connectez-vous.");
     }
 
     public async Task<ResultatAuth> ConnecterAsync(string email, string motDePasse, string jetonCaptcha)
@@ -213,13 +213,13 @@ public sealed class Authentification(HttpClient http, IJSRuntime js)
         return code switch
         {
             "invalid_credentials" => "E-mail ou mot de passe incorrect.",
-            "email_not_confirmed" => "Confirmez d'abord votre adresse avec le lien reçu par e-mail.",
+            "email_not_confirmed" => "Confirmez d'abord votre adresse avec le lien reçu par e-mail (regardez aussi dans vos courriers indésirables).",
             "captcha_failed" => "La vérification anti-robot a échoué. Recommencez-la.",
             "weak_password" => "Mot de passe trop faible : au moins 10 caractères avec lettres et chiffres.",
             "over_request_rate_limit" or "over_email_send_rate_limit" => "Trop de tentatives. Patientez quelques minutes.",
             "validation_failed" or "email_address_invalid" => "Adresse e-mail invalide.",
             "signup_disabled" => "Les inscriptions sont fermées pour le moment.",
-            "unexpected_failure" => "Inscription impossible : cet identifiant est peut-être déjà pris.",
+            "unexpected_failure" => "Inscription impossible pour le moment : identifiant déjà pris ou e-mail de confirmation non envoyé.",
             _ when contenu.Length == 0 => "Serveur injoignable. Vérifiez votre connexion.",
             _ => "Une erreur est survenue. Réessayez."
         };
