@@ -1,11 +1,152 @@
-<Router AppAssembly="@typeof(App).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <AncienneUrl />
-        </LayoutView>
-    </NotFound>
-</Router>
+@using System.ComponentModel.DataAnnotations
+@using System.Net.Http.Json
+@using System.Web
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using SiteJeuxVideos.Models
+@inject NavigationManager Navigation
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@if (afficherRecuperation)
+{
+    <PageTitle>Réinitialiser le mot de passe — Zerox-22</PageTitle>
+    <main class="auth-carte">
+        <h1>Réinitialiser le mot de passe</h1>
+        @if (jeton is not null)
+        {
+            <EditForm Model="modele" OnValidSubmit="ChangerMotDePasseAsync" class="formulaire">
+                <DataAnnotationsValidator />
+                <label for="nouveau-mot-de-passe">Nouveau mot de passe</label>
+                <InputText id="nouveau-mot-de-passe" type="password" @bind-Value="modele.MotDePasse"
+                           autocomplete="new-password" maxlength="72" />
+                <small>Au moins 10 caractères, avec des lettres et des chiffres.</small>
+                <ValidationMessage For="@(() => modele.MotDePasse)" />
+                <label for="confirmer-mot-de-passe">Confirmer le nouveau mot de passe</label>
+                <InputText id="confirmer-mot-de-passe" type="password" @bind-Value="modele.Confirmation"
+                           autocomplete="new-password" maxlength="72" />
+                <ValidationMessage For="@(() => modele.Confirmation)" />
+                <button type="submit" class="bouton" disabled="@enCours">
+                    @(enCours ? "Enregistrement…" : "Enregistrer le mot de passe")
+                </button>
+            </EditForm>
+        }
+        @if (message is not null)
+        {
+            <p class="@(termine ? "succes" : "erreur")" role="status">@message</p>
+        }
+        <p><a href="./">Retour à la connexion</a></p>
+    </main>
+}
+else
+{
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <AncienneUrl />
+            </LayoutView>
+        </NotFound>
+    </Router>
+}
+
+@code {
+    private readonly FormulaireRecuperation modele = new();
+    private bool afficherRecuperation;
+    private bool enCours;
+    private bool termine;
+    private string? jeton;
+    private string? message;
+
+    protected override void OnInitialized()
+    {
+        var fragment = new Uri(Navigation.Uri).Fragment;
+        var parametres = HttpUtility.ParseQueryString(fragment.TrimStart('#'));
+        var erreur = parametres["error_code"];
+        if (parametres["type"] != "recovery" && erreur is null)
+        {
+            return;
+        }
+
+        afficherRecuperation = true;
+        jeton = erreur is null ? parametres["access_token"] : null;
+        if (string.IsNullOrWhiteSpace(jeton))
+        {
+            jeton = null;
+            message = "Ce lien est invalide ou a expiré. Demandez un nouveau lien si nécessaire.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool premierRendu)
+    {
+        if (premierRendu && afficherRecuperation)
+        {
+            // Le jeton de récupération reste en mémoire uniquement le temps de remplir le formulaire.
+            var adresse = new Uri(Navigation.Uri);
+            await JS.InvokeVoidAsync("history.replaceState", null, "", adresse.PathAndQuery);
+        }
+    }
+
+    private async Task ChangerMotDePasseAsync()
+    {
+        if (enCours || jeton is null)
+        {
+            return;
+        }
+
+        enCours = true;
+        message = null;
+        try
+        {
+            using var requete = new HttpRequestMessage(HttpMethod.Put, ConfigurationSite.SupabaseUrl + "/auth/v1/user");
+            requete.Headers.Add("apikey", ConfigurationSite.SupabaseClePublique);
+            requete.Headers.Authorization = new("Bearer", jeton);
+            requete.Content = JsonContent.Create(new { password = modele.MotDePasse });
+            using var reponse = await Http.SendAsync(requete);
+            if (reponse.IsSuccessStatusCode)
+            {
+                jeton = null;
+                termine = true;
+                message = "Ton mot de passe a été modifié. Tu peux te connecter avec le nouveau.";
+            }
+            else if (reponse.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            {
+                jeton = null;
+                message = "Ce lien n’est plus valide. Demande un nouveau lien de réinitialisation.";
+            }
+            else
+            {
+                message = "Supabase n’a pas accepté ce mot de passe. Choisis un autre mot de passe et réessaie.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            message = "Connexion à Supabase impossible. Réessaie dans un instant.";
+        }
+        catch (TaskCanceledException)
+        {
+            message = "Supabase met trop de temps à répondre. Réessaie dans un instant.";
+        }
+        finally
+        {
+            modele.MotDePasse = "";
+            modele.Confirmation = "";
+            enCours = false;
+        }
+    }
+
+    private sealed class FormulaireRecuperation
+    {
+        [Required(ErrorMessage = "Saisis un nouveau mot de passe.")]
+        [StringLength(72, MinimumLength = 10, ErrorMessage = "Le mot de passe doit faire entre 10 et 72 caractères.")]
+        [RegularExpression(@"^(?=.*[A-Za-z])(?=.*[0-9]).+$", ErrorMessage = "Le mot de passe doit contenir des lettres et des chiffres.")]
+        public string MotDePasse { get; set; } = "";
+
+        [Required(ErrorMessage = "Confirme le nouveau mot de passe.")]
+        [Compare(nameof(MotDePasse), ErrorMessage = "Les deux mots de passe ne sont pas identiques.")]
+        public string Confirmation { get; set; } = "";
+    }
+}
