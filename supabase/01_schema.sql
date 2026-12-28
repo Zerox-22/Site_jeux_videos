@@ -25,6 +25,9 @@ create policy "Lire son propre profil" on public.profils
 revoke all on public.profils from anon, authenticated;
 grant select on public.profils to authenticated;
 
+-- La fonction de connexion ne consulte que les colonnes utiles à la recherche.
+grant select (id, identifiant) on table public.profils to service_role;
+
 -- Aucune politique insert/update/delete : impossible de modifier les profils depuis le site.
 
 -- Création automatique du profil à l'inscription.
