@@ -1,0 +1,4 @@
+project_id = "site-jeux-videos"
+
+[functions.connexion-identifiant]
+verify_jwt = false
