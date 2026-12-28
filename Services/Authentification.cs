@@ -57,16 +57,22 @@ public sealed class Authentification(HttpClient http, IJSRuntime js)
         return new(true, "Inscription enregistrée. Ouvrez l'e-mail de confirmation (pensez à regarder dans vos courriers indésirables), puis connectez-vous.");
     }
 
-    public async Task<ResultatAuth> ConnecterAsync(string email, string motDePasse, string jetonCaptcha)
+    public async Task<ResultatAuth> ConnecterAsync(string connexion, string motDePasse, string jetonCaptcha)
     {
-        var corps = new
-        {
-            email = email.Trim(),
-            password = motDePasse,
-            gotrue_meta_security = new { captcha_token = jetonCaptcha }
-        };
-
-        var (ok, contenu) = await EnvoyerAsync("/auth/v1/token?grant_type=password", corps);
+        var saisie = connexion.Trim();
+        var (ok, contenu) = saisie.Contains('@')
+            ? await EnvoyerAsync("/auth/v1/token?grant_type=password", new
+            {
+                email = saisie,
+                password = motDePasse,
+                gotrue_meta_security = new { captcha_token = jetonCaptcha }
+            })
+            : await EnvoyerAsync("/functions/v1/connexion-identifiant", new
+            {
+                identifiant = saisie,
+                password = motDePasse,
+                captcha_token = jetonCaptcha
+            });
         if (!ok)
         {
             return new(false, TraduireErreur(contenu));
@@ -212,7 +218,8 @@ public sealed class Authentification(HttpClient http, IJSRuntime js)
         var code = Lire<ErreurSupabase>(contenu)?.ErrorCode ?? "";
         return code switch
         {
-            "invalid_credentials" => "E-mail ou mot de passe incorrect.",
+            "invalid_credentials" => "Identifiant, e-mail ou mot de passe incorrect.",
+            "login_unavailable" => "Connexion par identifiant indisponible. Réessayez ou utilisez votre adresse e-mail.",
             "email_not_confirmed" => "Confirmez d'abord votre adresse avec le lien reçu par e-mail (regardez aussi dans vos courriers indésirables).",
             "captcha_failed" => "La vérification anti-robot a échoué. Recommencez-la.",
             "weak_password" => "Mot de passe trop faible : au moins 10 caractères avec lettres et chiffres.",
