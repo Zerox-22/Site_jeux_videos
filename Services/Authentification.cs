@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using SiteJeuxVideos.Models;
 
@@ -13,7 +14,7 @@ public sealed record ResultatAuth(bool Reussi, string Message);
 /// Inscription, connexion et session des membres, via l'API d'authentification de Supabase.
 /// Les mots de passe ne sont jamais stockés dans le navigateur : seuls les jetons de session le sont.
 /// </summary>
-public sealed class Authentification(HttpClient http, IJSRuntime js)
+public sealed class Authentification(HttpClient http, IJSRuntime js, NavigationManager navigation)
 {
     private const string CleStockage = "zerox22-session";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -41,7 +42,9 @@ public sealed class Authentification(HttpClient http, IJSRuntime js)
             gotrue_meta_security = new { captcha_token = jetonCaptcha }
         };
 
-        var (ok, contenu) = await EnvoyerAsync("/auth/v1/signup", corps);
+        // Utiliser la base du site, qui inclut le dossier du dépôt sur GitHub Pages.
+        var retour = Uri.EscapeDataString(navigation.BaseUri);
+        var (ok, contenu) = await EnvoyerAsync($"/auth/v1/signup?redirect_to={retour}", corps);
         if (!ok)
         {
             return new(false, TraduireErreur(contenu));
