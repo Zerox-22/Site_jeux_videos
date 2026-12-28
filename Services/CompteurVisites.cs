@@ -17,7 +17,8 @@ public sealed class CompteurVisites(HttpClient http, IJSRuntime js, NavigationMa
 {
     private const string Service = "https://abacus.jasoncameron.dev";
     private const string Espace = "zerox-22-site-jeux-videos";
-    private const string Cle = "visites";
+    // Nouveau compteur ouvert le 28/12/2026 : l’ancien compteur reste intact.
+    private const string Cle = "visites-20261228-r2";
     private const string MarqueSession = "zerox22-visite-comptee";
     private const string MarqueProprietaire = "zerox22-proprietaire";
 
@@ -73,6 +74,11 @@ public sealed class CompteurVisites(HttpClient http, IJSRuntime js, NavigationMa
                 await EcrireMarqueAsync();
             }
             return reponse.Value;
+        }
+        catch (HttpRequestException ex) when (dejaComptee && ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            // Avant la première nouvelle visite, le compteur n’existe pas encore.
+            return 0;
         }
         catch
         {
