@@ -1,51 +1,112 @@
 @page "/connexion"
 @using System.ComponentModel.DataAnnotations
+@using System.Net.Http.Json
 @using Microsoft.AspNetCore.Components.Forms
+@using SiteJeuxVideos.Models
 @inject Authentification Auth
 @inject NavigationManager Nav
+@inject HttpClient Http
 
-<PageTitle>Connexion — Zerox-22</PageTitle>
+<PageTitle>@(EstRecuperation ? "Mot de passe oublié — Zerox-22" : "Connexion — Zerox-22")</PageTitle>
 
 <section class="auth-carte">
     <p class="surtitre">ESPACE MEMBRES</p>
-    <h1>Se connecter</h1>
+    @if (EstRecuperation)
+    {
+        <h1>Mot de passe oublié</h1>
+        <p>Saisissez l’adresse e-mail utilisée lors de votre inscription.</p>
 
-    <EditForm Model="modele" OnValidSubmit="ConnecterAsync" class="formulaire">
-        <DataAnnotationsValidator />
+        <EditForm Model="demande" OnValidSubmit="DemanderRecuperationAsync" class="formulaire">
+            <DataAnnotationsValidator />
 
-        <label for="email">Adresse e-mail</label>
-        <InputText id="email" type="email" @bind-Value="modele.Email" autocomplete="email" maxlength="254" />
-        <ValidationMessage For="@(() => modele.Email)" />
+            <label for="email-recuperation">Adresse e-mail</label>
+            <InputText id="email-recuperation" type="email" @bind-Value="demande.Email" autocomplete="email" maxlength="254" />
+            <ValidationMessage For="@(() => demande.Email)" />
 
-        <label for="mdp">Mot de passe</label>
-        <InputText id="mdp" type="password" @bind-Value="modele.MotDePasse" autocomplete="current-password" maxlength="72" />
-        <ValidationMessage For="@(() => modele.MotDePasse)" />
+            <Turnstile @ref="captcha" JetonChange="@((string j) => jeton = j)" />
 
-        <Turnstile @ref="captcha" JetonChange="@((string j) => jeton = j)" />
+            <button type="submit" class="bouton" disabled="@(enCours || string.IsNullOrEmpty(jeton))">
+                @(enCours ? "Envoi…" : "Envoyer le lien de réinitialisation")
+            </button>
+            @if (!string.IsNullOrEmpty(messageRecuperation))
+            {
+                <p class="@(envoiAccepte ? "succes" : "erreur")" role="status">@messageRecuperation</p>
+            }
+        </EditForm>
 
-        <button type="submit" class="bouton" disabled="@(enCours || string.IsNullOrEmpty(jeton))">
-            @(enCours ? "Connexion…" : "Se connecter")
-        </button>
-        @if (!string.IsNullOrEmpty(message))
-        {
-            <p class="erreur" role="alert">@message</p>
-        }
-    </EditForm>
+        <p class="auth-lien"><a href="@Nav.GetUriWithQueryParameter("mode", (string?)null)">Retour à la connexion</a></p>
+    }
+    else
+    {
+        <h1>Se connecter</h1>
 
-    <p class="auth-lien">Pas encore de compte ? <a href="inscription">S'inscrire</a></p>
+        <EditForm Model="modele" OnValidSubmit="ConnecterAsync" class="formulaire">
+            <DataAnnotationsValidator />
+
+            <label for="email">Adresse e-mail</label>
+            <InputText id="email" type="email" @bind-Value="modele.Email" autocomplete="email" maxlength="254" />
+            <ValidationMessage For="@(() => modele.Email)" />
+
+            <label for="mdp">Mot de passe</label>
+            <InputText id="mdp" type="password" @bind-Value="modele.MotDePasse" autocomplete="current-password" maxlength="72" />
+            <ValidationMessage For="@(() => modele.MotDePasse)" />
+
+            <Turnstile @ref="captcha" JetonChange="@((string j) => jeton = j)" />
+
+            <button type="submit" class="bouton" disabled="@(enCours || string.IsNullOrEmpty(jeton))">
+                @(enCours ? "Connexion…" : "Se connecter")
+            </button>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <p class="erreur" role="alert">@message</p>
+            }
+        </EditForm>
+
+        <p class="auth-lien"><a href="@Nav.GetUriWithQueryParameter("mode", "recuperation")">Mot de passe oublié</a></p>
+        <p class="auth-lien">Pas encore de compte ? <a href="inscription">S'inscrire</a></p>
+    }
 </section>
 
 @code {
     [SupplyParameterFromQuery(Name = "retour")] public string? Retour { get; set; }
+    [SupplyParameterFromQuery(Name = "mode")] public string? Mode { get; set; }
 
     private readonly ModeleConnexion modele = new();
+    private readonly ModeleRecuperation demande = new();
     private Turnstile? captcha;
     private string jeton = "";
     private bool enCours;
     private string message = "";
+    private bool envoiAccepte;
+    private string messageRecuperation = "";
+    private bool modeRecuperationPrecedent;
+    private bool EstRecuperation => Mode == "recuperation";
+
+    protected override void OnParametersSet()
+    {
+        if (EstRecuperation == modeRecuperationPrecedent)
+        {
+            return;
+        }
+
+        modeRecuperationPrecedent = EstRecuperation;
+        jeton = "";
+        modele.MotDePasse = "";
+        message = "";
+        messageRecuperation = "";
+        if (EstRecuperation && string.IsNullOrWhiteSpace(demande.Email))
+        {
+            demande.Email = modele.Email;
+        }
+    }
 
     private async Task ConnecterAsync()
     {
+        if (enCours || string.IsNullOrEmpty(jeton))
+        {
+            return;
+        }
+
         enCours = true;
         message = "";
         var resultat = await Auth.ConnecterAsync(modele.Email, modele.MotDePasse, jeton);
@@ -58,9 +119,58 @@
         }
         message = resultat.Message;
         modele.MotDePasse = "";
-        if (captcha is not null)
+        if (!EstRecuperation && captcha is not null)
         {
             await captcha.ReinitialiserAsync();
+        }
+    }
+
+    private async Task DemanderRecuperationAsync()
+    {
+        if (enCours || string.IsNullOrEmpty(jeton))
+        {
+            return;
+        }
+
+        enCours = true;
+        envoiAccepte = false;
+        messageRecuperation = "";
+        try
+        {
+            var retour = Uri.EscapeDataString(Nav.BaseUri);
+            using var requete = new HttpRequestMessage(HttpMethod.Post,
+                ConfigurationSite.SupabaseUrl + $"/auth/v1/recover?redirect_to={retour}");
+            requete.Headers.Add("apikey", ConfigurationSite.SupabaseClePublique);
+            requete.Content = JsonContent.Create(new
+            {
+                email = demande.Email.Trim(),
+                gotrue_meta_security = new { captcha_token = jeton }
+            });
+
+            using var reponse = await Http.SendAsync(requete);
+            envoiAccepte = reponse.IsSuccessStatusCode;
+            messageRecuperation = reponse.StatusCode switch
+            {
+                _ when envoiAccepte => "Si un compte est associé à cette adresse, vous recevrez un lien de réinitialisation. Vérifiez aussi vos courriers indésirables.",
+                System.Net.HttpStatusCode.TooManyRequests => "Trop de demandes. Patientez avant de réessayer.",
+                _ => "La demande n’a pas abouti. Refaites la vérification anti-robot et réessayez."
+            };
+        }
+        catch (HttpRequestException)
+        {
+            messageRecuperation = "Connexion à Supabase impossible. Réessayez dans un instant.";
+        }
+        catch (TaskCanceledException)
+        {
+            messageRecuperation = "Supabase met trop de temps à répondre. Réessayez dans un instant.";
+        }
+        finally
+        {
+            enCours = false;
+            if (EstRecuperation && captcha is not null)
+            {
+                await captcha.ReinitialiserAsync();
+            }
         }
     }
 
@@ -77,5 +187,13 @@
 
         [Required(ErrorMessage = "Saisissez votre mot de passe.")]
         public string MotDePasse { get; set; } = "";
+    }
+
+    private sealed class ModeleRecuperation
+    {
+        [Required(ErrorMessage = "Saisissez votre e-mail.")]
+        [EmailAddress(ErrorMessage = "Saisissez une adresse e-mail valide.")]
+        [StringLength(254)]
+        public string Email { get; set; } = "";
     }
 }
