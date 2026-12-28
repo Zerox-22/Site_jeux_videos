@@ -1,0 +1,59 @@
+@page "/projets-supabase"
+@using System.Net.Http.Json
+@inject HttpClient Http
+
+<h1>Mes projets</h1>
+
+@if (erreur)
+{
+    <p>Impossible de charger les projets pour le moment.</p>
+}
+else if (projets is null)
+{
+    <p>Chargement…</p>
+}
+else if (projets.Length == 0)
+{
+    <p>Aucun projet publié.</p>
+}
+else
+{
+    @foreach (var projet in projets)
+    {
+        <article>
+            <h2>@projet.Titre</h2>
+            <p>@projet.Description</p>
+        </article>
+    }
+}
+
+@code {
+    private const string UrlSupabase = "https://yroiipocidguahujbial.supabase.co/rest/v1/";
+    private const string ClePublique = "sb_publishable_Dktq0mvXnfYg9w-TrnyS-g_qmMy2U41";
+
+    private Projet[]? projets;
+    private bool erreur;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var requete = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"{UrlSupabase}/rest/v1/projets?select=titre,description&order=id.asc");
+
+            requete.Headers.Add("apikey", ClePublique);
+
+            using var reponse = await Http.SendAsync(requete);
+            reponse.EnsureSuccessStatusCode();
+
+            projets = await reponse.Content.ReadFromJsonAsync<Projet[]>() ?? [];
+        }
+        catch (HttpRequestException)
+        {
+            erreur = true;
+        }
+    }
+
+    public sealed record Projet(string Titre, string Description);
+}
