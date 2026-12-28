@@ -232,3 +232,37 @@ img { max-width: 100%; height: auto; display: block; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ===== Lecteurs YouTube : adaptation à tous les écrans ===== */
+.videos {
+    gap: clamp(.85rem, 2vw, 1.5rem);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 482px), 1fr));
+}
+.video {
+    min-width: 0;
+    width: 100%;
+    container: lecteur-video / inline-size;
+}
+.video-cadre {
+    position: relative;
+    width: 100%;
+    /* YouTube requiert une zone de lecture d’au moins 200 x 200 px. */
+    min-height: 202px;
+}
+.video iframe { position: absolute; inset: 0; }
+.video figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .25rem 1rem;
+    overflow-wrap: anywhere;
+}
+.video-lien { flex-shrink: 0; max-width: 100%; }
+@media (max-width: 600px) {
+    .videos { grid-template-columns: minmax(0, 1fr); }
+    .video-cadre { border-radius: 8px; }
+}
+@container lecteur-video (max-width: 201px) {
+    .video-cadre { display: none; }
+}
